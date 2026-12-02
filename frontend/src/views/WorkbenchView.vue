@@ -31,6 +31,12 @@
       </span>
     </p>
 
+    <!-- 岩样鉴定：K42 孔段跨页选集与复核工作台 -->
+    <SectionReviewWorkspace v-if="meta.key === 'rock_sample'" />
+
+    <!-- 钻孔记录：孔段复核详情（采用值、服务端排除项、C7 转段） -->
+    <BoreholeReviewPanel v-if="meta.key === 'borehole_record'" />
+
     <!-- 钻孔进度看板 (borehole_record 专属) -->
     <div v-if="meta.key === 'borehole_record'" class="dashboard-section">
       <h3>钻孔进度看板</h3>
@@ -188,6 +194,8 @@
 <script setup lang="ts">
 import { toRef } from 'vue'
 import { useWorkbench } from '@/composables/useWorkbench'
+import SectionReviewWorkspace from '@/views/SectionReviewWorkspace.vue'
+import BoreholeReviewPanel from '@/views/BoreholeReviewPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const moduleKeyRef = toRef(props, 'moduleKey')
@@ -199,7 +207,7 @@ const {
   stats, statusSummary, boreholeProgress, stratumVisualData,
   testLinkageData, statusBadge,
   resetFilters, exportRows, openCreate, submitCreate,
-  runAction, loadCrossSummary, rowClick,
+  runAction, loadCrossSummary, rowClick, reload,
 } = useWorkbench(moduleKeyRef)
 </script>
 

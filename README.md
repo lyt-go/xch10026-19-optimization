@@ -69,6 +69,50 @@ npm run dev
 | 仪器标定 | `equipment_calib` | 标定记录 | 仪器名称、仪器编号、标定日期 |
 | 数据归档 | `data_archive` | 归档档案 | 归档对象、归档类型、数据量 |
 
+## K42 岩样分页选集与孔段复核
+
+岩样鉴定模块在通用列表之外，新增了「按钻孔进尺区间跨页选集 → 孔段复核提交 → 钻孔详情核对」的
+专用链路（`app/services/section_review.py` + `app/routers/section_review.py`，
+前端 `src/views/SectionReviewWorkspace.vue`、`src/views/BoreholeReviewPanel.vue`）。
+
+示例数据内置 K42 钻孔：4–9m 原孔段有 C1–C4、C7（35cm，原登记 8.30m）、C8（7.75m）共 6 支
+待鉴定岩芯，每页 5 条时 C7 在第一页、C8 在第二页；9–12m 相邻孔段有 C5、C6，C7 经
+`CORR-K42-C7-01` 核准更正到 9.20m。
+
+关键机制：
+
+- **稳定分页**：选集会话（`review_sessions`）在首次检索时按岩样 id 稳定顺序钉住候选清单，
+  翻页走会话快照；中途深度更正使实时结果集收缩（C7 移出 4–9m）不会造成 offset 漂移、
+  漏掉第二页的 C8。已选样芯按岩样编号跨页记忆（服务端会话 + 前端托盘）。
+- **深度口径**：`current`（已生效，应用全部更正，C7=9.20m）与 `legacy`（更正前，使用草稿
+  登记的原始深度快照，C7=8.30m）。更正前已存在的草稿可在提交时二选一：保留更正前口径
+  （C7 的 35cm 取得原采用资格）或升级当前口径（只扣除 C7 的 35cm、保留 C8）；新建复核
+  一律 `current`，直接以 `legacy` 提交会被拒绝。
+- **服务端权威校验**：提交接口同时校验钻孔编号、深度口径、区间（起点<终点）；区间外样芯
+  进入 `excluded` 且不计总长；同孔同口径同一支样芯不得在多份已提交复核中重复计长
+  （409 `core_already_counted`）；同次请求重复编号自动去重。
+- **转段与领用**：提交结果写入 `adopted`、`excluded`、`total_length_cm/m`、`basis`、
+  `c7_transfer`（C7 是否按新深度转 9–12m 待领用）；9–12m 复核按 9.2m 领用 C7 后，
+  原 4–9m 复核上的转段说明回写为「已领用」并关联新复核编号。
+
+主要接口（均在 `/api` 下）：
+
+| 方法与路径 | 作用 |
+| --- | --- |
+| `GET /section-reviews/rock-cores/search` | 区间分页检索（`borehole_id/from/to/basis/page/size/session_id`），返回资格、更正变更、告警与已选汇总 |
+| `POST /section-reviews/sessions` | 建立选集会话并钉住候选顺序 |
+| `POST /section-reviews/sessions/{id}/selection` | 跨页增删/切换已选样芯 |
+| `GET/POST /section-reviews/corrections` | 查询/核准深度更正（核准后同步岩样当前深度） |
+| `POST /section-reviews/drafts`、`POST /drafts/{id}/update`、`POST /drafts/{id}/submit` | 草稿登记、更新、按选定口径提交 |
+| `POST /section-reviews` | 无草稿直接提交（强制 current 口径） |
+| `POST /section-reviews/claim` | 相邻孔段芯样领用登记 |
+| `GET /section-reviews`、`GET /section-reviews/{id}` | 复核列表/详情（含采用值与服务端排除项） |
+| `GET /borehole/{borehole_id}/section-reviews` | 钻孔维度复核详情（也并入 `/api/borehole/{id}/chain`） |
+
+前端入口：侧边栏「孔段复核工作台」(`/section-review`)，岩样鉴定页内嵌同一工作台，
+钻孔记录页内嵌「钻孔孔段复核详情」面板。后端场景测试见 `backend/tests/test_k42_section_review.py`
+（`cd backend && .venv/bin/python -m pytest tests/ -q`）。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。

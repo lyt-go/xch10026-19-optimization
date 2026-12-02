@@ -12,7 +12,7 @@ class RockSampleService(BaseModuleService):
     ENTITY = "岩样档案"
     OPERATION_TERM = "确认鉴定"
     ACTION_HOLD = None
-    LIST_FIELDS = ["岩样编号", "取样钻孔", "岩石名称", "风化程度", "RQD指标", "鉴定人", "鉴定日期", "备注说明"]
+    LIST_FIELDS = ["岩样编号", "取样钻孔", "岩石名称", "风化程度", "RQD指标", "鉴定人", "鉴定日期", "取样深度", "岩芯长度", "备注说明"]
     REQUIRED_FIELDS = ["岩样编号", "取样钻孔", "岩石名称"]
     STATUS_ORDER = ["待鉴定", "已鉴定", "已复核", "需补充"]
     ACTION_RULES = {"确认鉴定": "已鉴定", "提交复核": "已复核", "补充信息": "需补充"}

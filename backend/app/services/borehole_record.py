@@ -79,6 +79,10 @@ class BoreholeRecordService(BaseModuleService):
         rock_rows = store.rows("rock_sample")
         rocks = [r for r in rock_rows if r.get("取样钻孔") == borehole_id]
 
+        # 孔段复核结论：已提交复核、草稿、深度更正与芯样领用记录
+        from app.services.section_review import section_review_service
+        review_bundle = section_review_service.borehole_bundle(borehole_id)
+
         return {
             "borehole": bh,
             "stratum_layers": strata,
@@ -87,5 +91,10 @@ class BoreholeRecordService(BaseModuleService):
             "drilling_logs": logs,
             "groundwater_obs": gw,
             "rock_samples": rocks,
+            "section_reviews": review_bundle["section_reviews"],
+            "section_review_drafts": review_bundle["section_review_drafts"],
+            "depth_corrections": review_bundle["depth_corrections"],
+            "core_claims": review_bundle["core_claims"],
+            "section_plan": review_bundle["section_plan"],
             "total_children": len(strata) + len(soils) + len(tests) + len(logs) + len(gw) + len(rocks),
         }
